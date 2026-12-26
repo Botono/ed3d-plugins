@@ -1,4 +1,77 @@
 # ed3d-plugins
+
+This fork supports both Codex and Claude Code. The original author's notes and Claude Code guide follow the Codex instructions below.
+
+## Install in Codex
+
+From the root of this checkout, register the local marketplace and install the planning workflow. Tested with Codex CLI 0.180.0.
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add ed3d-00-getting-started@ed3d-plugins
+codex plugin add ed3d-plan-and-execute@ed3d-plugins
+codex plugin list
+```
+
+Once this fork's default branch contains the marketplace, you can replace the first command with `codex plugin marketplace add Botono/ed3d-plugins`. Use one source per marketplace name. Keep the checkout available if you use a local source.
+
+Start a new session and try `$getting-started` or `$starting-a-design-plan I want to add CSV export to the reports page`. Pass the resulting design file to `$starting-an-implementation-plan`, then give `$executing-an-implementation-plan` the absolute plan directory and working tree paths. Select the plugin-qualified skill if the same name is installed elsewhere.
+
+Install optional plugins with `codex plugin add NAME@ed3d-plugins`.
+
+| Name | What it adds |
+| --- | --- |
+| `ed3d-house-style` | Coding, testing and technical writing conventions |
+| `ed3d-research-agents` | Codebase investigation and web research skills |
+| `ed3d-basic-agents` | Delegation skills and a SessionStart reminder hook. Review the [script](plugins/ed3d-basic-agents/codex-hooks/handle.py) before trusting it. |
+| `ed3d-playwright` | Browser skills and a [Playwright MCP server](plugins/ed3d-playwright/.mcp.json) that uses `npx` and allows all hosts |
+| `ed3d-extending-codex` | Nine skills for developing Codex extensions and maintaining AGENTS.md |
+| `ed3d-hook-agentsmd-reminder` | Suggests reviewing AGENTS.md after Git status, log or diff commands |
+| `ed3d-hook-skill-reinforcement` | Reminds Codex to consider relevant skills when a prompt arrives |
+| `ed3d-hook-security-hardening` | Checks shell commands for likely secret exposure and flags sensitive patch destinations |
+| `ed3d-session-reflection` | Reviews selected local sessions and exports visible conversation text to Markdown |
+
+### Codex hooks and session privacy
+
+Use Python 3.10 or newer for the full suite. Review the `codex-hooks/` scripts and approve the hooks you want in Codex's `/hooks` interface. Installation alone does not establish trust. If you previously installed upstream packages, check for stale entries and duplicate hooks. The Codex versions of the extension guide and project reminder have distinct names. Run these commands to install both.
+
+```sh
+codex plugin add ed3d-extending-codex@ed3d-plugins
+codex plugin add ed3d-hook-agentsmd-reminder@ed3d-plugins
+```
+
+Try `$writing-agents-md-files` or `$maintaining-project-context`. The [AGENTS.md guide](https://developers.openai.com/codex/guides/agents-md) explains how Codex discovers project instructions.
+
+The security hook denies detected Bash commands, including patterns that would otherwise need an approval prompt. The [Codex hook reference](https://developers.openai.com/codex/hooks) documents the unsupported ask decision. The patch reminder runs after an edit. These heuristics can miss sensitive operations or flag legitimate commands. Keep normal sandbox and credential controls in place.
+
+For session reflection use `$review-session`, `$review-recent-sessions` or `$export-session-as-markdown`. The startup hook supplies a transcript path when available. You can also specify a local Codex rollout JSONL file. Recent reviews default to five sessions started in the exact working directory under the active Codex home's sessions folder. Reviews send selected text to the model. The local exporter selects user and assistant message text, skips tool output and reasoning, masks common credentials and refuses to overwrite files. Inspect exports for sensitive data before sharing.
+
+### How the two versions fit together
+
+Codex reads [its own catalog](.agents/plugins/marketplace.json). Each source directory contains a `.codex-plugin/plugin.json`. Planning and getting started have isolated `codex/` roots to prevent automatic command imports. Other packages use explicit `codex-skills/` or `codex-hooks/` paths when their behavior differs. House style and Playwright share portable skills. Keep matching package versions aligned. Codex-only packages have their own release versions.
+
+The planning skills pass files between stages. A design in `docs/design-plans/` defines acceptance cases such as `export.AC1.1`. Numbered files in `docs/implementation-plans/<design-name>/` carry those IDs into tasks. Execution records verification in `docs/test-plans/<design-name>.md`. The optional project files `.ed3d/design-plan-guidance.md` and `.ed3d/implementation-plan-guidance.md` customize planning.
+
+Codex works locally by default. Delegation requires authorization and available tools. A local review is labeled self-review. For a separate review, use `$requesting-code-review` with the scope and base revision.
+
+### Verify the Codex port
+
+Run `python3 -B tests/codex_install.py` to install every plugin in a temporary home, check skill contents and verify hook discovery. Run `python3 -B tests/codex_runtime.py` for synthetic hook events and session export checks. Neither command requires a model turn.
+
+The optional live test uses model quota and runs a small Python task in a temporary Git repository. Use a separate authenticated Codex home to avoid conflicts with an upstream marketplace of the same name. Run these commands in a fresh shell from this checkout.
+
+```sh
+export CODEX_HOME="$(mktemp -d "$HOME/ed3d-test.XXXXXXXX")"
+codex login
+codex plugin marketplace add "$PWD"
+codex plugin add ed3d-plan-and-execute@ed3d-plugins
+python3 -B tests/codex_workflow.py
+```
+
+The live test checks the design, phase file, test plan, failing and passing test runs, and preservation of unrelated work. It runs with subagents disabled. Close the shell to restore your usual Codex home. The test home contains login state, so remove that directory when finished.
+
+## Original upstream README
+
 ---
 ## Hi! This repository is no longer maintained. I have moved away from Claude Code as a tool. I might not-so-humbly suggest [Polytoken](https://polytoken.dev), the harness I maintain, as a nice, happy, multi-provider harness for both coding and other tasks.
 
